@@ -2,6 +2,11 @@
 
 All notable changes to Worth Remembering are documented here.
 
+## [1.3.4] - 2026-12-10
+
+### Added
+- Check if Online and Copy Name, suggested by CurseForge user Meeyalein: right-click a player on the Players tab, in History or in the Nearby window. Check if Online looks them up with /who and tells you in chat whether they're online, with their level and zone. Copy Name shows their name ready to copy with Ctrl+C.
+
 ## [1.3.3] - 2026-12-06
 
 ### Fixed

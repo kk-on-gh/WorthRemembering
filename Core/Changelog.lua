@@ -5,6 +5,14 @@ local ns = WorthRemembering
 -- updated. most recent entry first.
 ns.CHANGELOG = {
 	{
+		version = "1.3.4", date = "2026-12-10", shipped = true,
+		sections = {
+			{ heading = "Added", items = {
+				"Check if Online and Copy Name, suggested by CurseForge user Meeyalein: right-click a player on the Players tab, in History or in the Nearby window. Check if Online looks them up with /who and tells you in chat whether they're online, with their level and zone. Copy Name shows their name ready to copy with Ctrl+C.",
+			}},
+		},
+	},
+	{
 		version = "1.3.3", date = "2026-12-06", shipped = true,
 		sections = {
 			{ heading = "Fixed", items = {

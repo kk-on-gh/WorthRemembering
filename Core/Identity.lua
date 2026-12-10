@@ -306,3 +306,156 @@ function ns.IdentifyUnit(unit)
 		sexRaw = ns.RawSexTag("unit", ns.SafeUnitSex(unit)),
 	}
 end
+
+local function linkNameFor(fullName)
+	if C_NameUtil and C_NameUtil.ReplaceSurnameSeparatorWithLinkSeparator then
+		return C_NameUtil.ReplaceSurnameSeparatorWithLinkSeparator(fullName)
+	end
+	return fullName
+end
+
+local function normalizeWhoName(name)
+	return (name:gsub("[%s%-]", "")):lower()
+end
+
+local whoFrame, pendingWho
+
+-- Blizzard who lists that open their window on any result
+local function whoListeners()
+	return { LFGWhoListFrame, FriendsFrame }
+end
+
+local function finishWho(info)
+	local pending = pendingWho
+	pendingWho = nil
+	whoFrame:UnregisterEvent("WHO_LIST_UPDATE")
+	pending.timer:Cancel()
+	-- the Group Finder's Who list wants results in the UI while it's open
+	if not (LFGWhoListFrame and LFGWhoListFrame:IsShown()) then
+		C_FriendList.SetWhoToUi(false)
+	end
+	-- next frame, so they don't get this same event
+	C_Timer.After(0, function()
+		for _, frame in ipairs(pending.muted) do
+			frame:RegisterEvent("WHO_LIST_UPDATE")
+		end
+	end)
+
+	local record = pending.record
+	local nameText = ("|c%s|Hplayer:%s|h[%s]|h|r"):format(ns.ToHex(ns.ClassColor(record.classFile)),
+		linkNameFor(pending.fullName), ns.DisplayName(record, pending.fullName))
+	if info == "timeout" then
+		ns.Print("Couldn't check if " .. nameText .. " is online. Try again in a few seconds.")
+	elseif info then
+		local details = "level " .. tostring(info.level)
+		if info.area and info.area ~= "" then
+			details = details .. ", in " .. info.area
+		end
+		ns.Print(nameText .. " is online, " .. details .. ".")
+	else
+		ns.Print(nameText .. " doesn't seem to be online.")
+	end
+end
+
+local function onWhoListUpdate()
+	if not pendingWho then
+		return
+	end
+	local wanted = normalizeWhoName(pendingWho.fullName)
+	local wantedShort = normalizeWhoName(pendingWho.record.name)
+	local numWhos = C_FriendList.GetNumWhoResults() or 0
+	for i = 1, numWhos do
+		local info = C_FriendList.GetWhoInfo(i)
+		local name = info and info.fullName
+		if name and not (issecretvalue and issecretvalue(name)) then
+			local found = normalizeWhoName(name)
+			if found == wanted or found == wantedShort then
+				finishWho(info)
+				return
+			end
+		end
+	end
+	finishWho(nil)
+end
+
+-- exact-name /who, answered in our own chat line instead of the game's.
+-- must run inside a click
+function ns.WhoPlayer(record)
+	local fullName = ns.TargetNameFor(record)
+	if not (fullName and C_FriendList and C_FriendList.SendWho and C_FriendList.SetWhoToUi) then
+		return
+	end
+	if pendingWho then
+		ns.Print("Still checking " .. ns.DisplayName(pendingWho.record, pendingWho.fullName) .. ", one moment.")
+		return
+	end
+	if not whoFrame then
+		whoFrame = CreateFrame("Frame")
+		whoFrame:SetScript("OnEvent", onWhoListUpdate)
+	end
+	pendingWho = { record = record, fullName = fullName, muted = {} }
+	for _, frame in pairs(whoListeners()) do
+		if not frame:IsShown() and frame:IsEventRegistered("WHO_LIST_UPDATE") then
+			frame:UnregisterEvent("WHO_LIST_UPDATE")
+			table.insert(pendingWho.muted, frame)
+		end
+	end
+	pendingWho.timer = C_Timer.NewTimer(5, function() finishWho("timeout") end)
+	whoFrame:RegisterEvent("WHO_LIST_UPDATE")
+	-- results go to WHO_LIST_UPDATE instead of chat
+	C_FriendList.SetWhoToUi(true)
+	local query = linkNameFor(fullName)
+	query = WHO_TAG_EXACT and (WHO_TAG_EXACT .. query) or ('n-"' .. query .. '"')
+	C_FriendList.SendWho(query, Enum.SocialWhoOrigin and Enum.SocialWhoOrigin.Item)
+end
+
+local function copyEditBox(dialog)
+	return dialog.GetEditBox and dialog:GetEditBox() or dialog.editBox
+end
+
+-- addons can't write the clipboard, so this shows the name selected for Ctrl+C
+StaticPopupDialogs["WR_COPY_NAME"] = {
+	text = "Press Ctrl+C to copy the name.",
+	button1 = CLOSE or "Close",
+	hasEditBox = true,
+	editBoxWidth = 220,
+	OnShow = function(dialog, fullName)
+		local editBox = copyEditBox(dialog)
+		editBox:SetText(fullName or "")
+		editBox:SetFocus()
+		editBox:HighlightText()
+	end,
+	EditBoxOnTextChanged = function(editBox, fullName)
+		if editBox:GetText() ~= fullName then
+			editBox:SetText(fullName or "")
+			editBox:HighlightText()
+		end
+	end,
+	EditBoxOnEnterPressed = function(editBox) editBox:GetParent():Hide() end,
+	EditBoxOnEscapePressed = function(editBox) editBox:GetParent():Hide() end,
+	timeout = 0,
+	whileDead = true,
+	hideOnEscape = true,
+	preferredIndex = 3,
+}
+
+function ns.ShowCopyName(fullName)
+	if fullName then
+		StaticPopup_Show("WR_COPY_NAME", nil, nil, fullName)
+	end
+end
+
+-- shared by every player row menu
+function ns.AddLookupMenuButtons(rootDescription, key)
+	local record = ns.GetPlayerRecord(key, false)
+	local fullName = ns.TargetNameFor(record)
+	if not fullName then
+		return
+	end
+	local who = rootDescription:CreateButton("Check if Online", function() ns.WhoPlayer(record) end)
+	who:SetTooltip(function(tooltip)
+		GameTooltip_SetTitle(tooltip, "Check if Online")
+		GameTooltip_AddNormalLine(tooltip, "Looks them up with /who and says in chat whether they're online.")
+	end)
+	rootDescription:CreateButton("Copy Name", function() ns.ShowCopyName(fullName) end)
+end

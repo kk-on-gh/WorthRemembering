@@ -5,6 +5,7 @@ local ns = WorthRemembering
 ns.CREDITS = {
 	{ kind = "suggested", what = "Ignoring functionality", who = "Reddit user /u/Ksir73", page = "ignore", version = "1.1" },
 	{ kind = "suggested", what = "Adding players by name", who = "CurseForge user Serdon", page = "players", version = "1.3.1" },
+	{ kind = "suggested", what = "Checking if players are online and copying names", who = "CurseForge user Meeyalein", page = "players", version = "1.3.4" },
 }
 
 function ns.CreditText(credit)

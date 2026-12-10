@@ -73,19 +73,19 @@ ns.TOURS = {
 	},
 	-- "what's new" tours, one per version, started from that version's patch notes.
 	-- keep only the newest three, the About tab ignores older ones anyway
-	["v1.3.1"] = {
+	["v1.3.4"] = {
 		{
-			title = "What's new in 1.3.1",
+			title = "What's new in 1.3.4",
 			text = "A quick look at what's new.",
 		},
 		{
-			tab = "players", target = "players.addPlayer", side = "below",
-			title = "Add Player",
-			text = "Add a note or standing for anyone by typing their name, even if they're nowhere near you. Players you already know are suggested as you type.\n\nIt's also in the minimap button's menu, and /wr add.\n\nSuggested by CurseForge user\nSerdon",
+			tab = "players", target = "players.table", side = "center",
+			title = "Check if Online and Copy Name",
+			text = "Right-click a player for two new options. Check if Online looks them up with /who and tells you in chat whether they're online, with their level and zone. Copy Name shows their name ready to copy with Ctrl+C.\n\nThey're in the History tab and the Nearby window's menus too.\n\nSuggested by CurseForge user\nMeeyalein",
 		},
 		{
 			tab = "about",
-			title = "That's all for 1.3.1",
+			title = "That's all for 1.3.4",
 			text = "Thanks for using Worth Remembering!",
 		},
 	},
