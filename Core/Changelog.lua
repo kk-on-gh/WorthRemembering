@@ -5,6 +5,14 @@ local ns = WorthRemembering
 -- updated. most recent entry first.
 ns.CHANGELOG = {
 	{
+		version = "1.3.5", date = "2026-12-12", shipped = true,
+		sections = {
+			{ heading = "Fixed", items = {
+				"Someone emoting near you in a dungeon could cause a \"secret string value\" error. Emotes can't be tracked inside instances, since the game hides them from addons there.",
+			}},
+		},
+	},
+	{
 		version = "1.3.4", date = "2026-12-10", shipped = true,
 		sections = {
 			{ heading = "Added", items = {

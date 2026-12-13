@@ -2,6 +2,11 @@
 
 All notable changes to Worth Remembering are documented here.
 
+## [1.3.5] - 2026-12-12
+
+### Fixed
+- Someone emoting near you in a dungeon could cause a "secret string value" error. Emotes can't be tracked inside instances, since the game hides them from addons there.
+
 ## [1.3.4] - 2026-12-10
 
 ### Added

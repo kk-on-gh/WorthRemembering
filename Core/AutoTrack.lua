@@ -1,5 +1,9 @@
 local ns = WorthRemembering
 
+local function isSecretValue(v)
+	return issecretvalue and issecretvalue(v)
+end
+
 -- logs an entry when a player joins your party/raid. gated by autoTrack.enabled +
 -- autoTrack.party.enabled, see ns.AUTO_TRACK_DEFS (Namespace.lua)
 
@@ -199,7 +203,7 @@ ns.GateEvents(questFrame, { "QUEST_TURNED_IN" }, onQuestTurnedIn)
 -- could be anyone, resolved the same way /wr resolves a typed name: target first, then
 -- nameplate, else name-only
 local function onResurrectRequest(name)
-	if not name or name == "" then
+	if not name or isSecretValue(name) or name == "" then
 		return
 	end
 
@@ -230,7 +234,8 @@ end)
 local lastEmoteAt = setmetatable({}, { __mode = "k" })
 
 local function onChatEmote(text, playerName, guid)
-	if not text or not playerName or playerName == "" then
+	-- chat payloads are secret inside instances
+	if not text or not playerName or isSecretValue(text) or isSecretValue(playerName) or playerName == "" then
 		return
 	end
 	-- a self-performed emote comes through with a blank playerName on Forever
@@ -280,7 +285,7 @@ ns.GateEvents(emoteFrame, { "CHAT_MSG_EMOTE", "CHAT_MSG_TEXT_EMOTE" }, function(
 	local guid
 	for i = 1, select("#", ...) do
 		local value = select(i, ...)
-		if type(value) == "string" and value:find("^Player%-") then
+		if type(value) == "string" and not isSecretValue(value) and value:find("^Player%-") then
 			guid = value
 			break
 		end
@@ -291,10 +296,6 @@ end)
 -- "Buffed me": a helpful aura freshly applied by a non-partied player, via
 -- UNIT_AURA's own addedAuras payload. aura.sourceUnit only resolves when the caster has
 -- a live unit token (target, or a visible nameplate), so this misses out-of-range casts.
-local function isSecretValue(v)
-	return issecretvalue and issecretvalue(v)
-end
-
 local lastBuffAt = {}
 local buffQuietUntil = 0
 
